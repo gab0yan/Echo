@@ -68,13 +68,15 @@ func _build_theme() -> void:
 	ui_theme.default_font_size = 22
 	var normal := _box(Color(0.08, 0.07, 0.14, 0.85), Color(0.35, 0.95, 1.0, 0.35))
 	var hover := _box(Color(0.14, 0.12, 0.24, 0.95), Color(0.35, 0.95, 1.0, 0.9))
+	hover.shadow_color = Color(0.35, 0.95, 1.0, 0.28)
+	hover.shadow_size = 12
 	var pressed := _box(Color(0.2, 0.5, 0.6, 0.95), Color(0.6, 1.0, 1.0, 1.0))
 	var disabled := _box(Color(0.06, 0.06, 0.09, 0.6), Color(0.3, 0.3, 0.35, 0.3))
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.border_color = Color(1.0, 0.75, 0.35, 0.9)
 	focus.set_border_width_all(2)
-	focus.set_corner_radius_all(10)
+	focus.set_corner_radius_all(14)
 	focus.expand_margin_left = 3
 	focus.expand_margin_right = 3
 	focus.expand_margin_top = 3
@@ -93,8 +95,11 @@ func _build_theme() -> void:
 	ui_theme.set_font_size("font_size", "Button", 22)
 	var panel := _box(Color(0.04, 0.035, 0.08, 0.92), Color(0.35, 0.95, 1.0, 0.4))
 	panel.set_content_margin_all(28)
-	panel.shadow_color = Color(0, 0, 0, 0.5)
-	panel.shadow_size = 16
+	panel.set_border_width_all(1)
+	panel.border_width_top = 3
+	panel.set_corner_radius_all(16)
+	panel.shadow_color = Color(0.1, 0.45, 0.6, 0.25)
+	panel.shadow_size = 28
 	ui_theme.set_stylebox("panel", "PanelContainer", panel)
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(1, 1, 1, 0.1)
@@ -160,7 +165,8 @@ func _box(bg: Color, border: Color) -> StyleBoxFlat:
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
+	s.set_corner_radius_all(12)
+	s.anti_aliasing = true
 	s.content_margin_left = 24
 	s.content_margin_right = 24
 	s.content_margin_top = 10

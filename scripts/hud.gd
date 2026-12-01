@@ -16,6 +16,9 @@ var _keys: Label
 var _toast_tween: Tween
 var _flash_tween: Tween
 var _status: Label
+var _par: Label
+var _shown_lives := -1
+var _shown_echoes := 0
 
 
 func setup(l: Level) -> void:
@@ -39,11 +42,15 @@ func setup(l: Level) -> void:
 	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vig.stretch_mode = TextureRect.STRETCH_SCALE
 	root.add_child(vig)
+	var glass := PanelContainer.new()
+	glass.position = Vector2(18, 14)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.add_theme_stylebox_override("panel", _glass_box())
+	root.add_child(glass)
 	var box := VBoxContainer.new()
-	box.position = Vector2(28, 20)
 	box.add_theme_constant_override("separation", 2)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(box)
+	glass.add_child(box)
 	_sub = _label(_level_tag(), 16, Color(0.55, 0.9, 1.0, 0.9), Game.font_title)
 	box.add_child(_sub)
 	_title = _label(String(level.data.name).to_upper(), 30, Color(1, 1, 1), Game.font_title)
@@ -59,6 +66,10 @@ func setup(l: Level) -> void:
 	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_pips)
+	_par = _label("PAR %d" % int(level.data.get("par", 0)), 15, Color(1.0, 0.85, 0.5, 0.8), Game.font_title)
+	_par.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_par.visible = not level.coop and level.data.has("par")
+	row.add_child(_par)
 	_status = _label("", 18, Color(1.0, 0.8, 0.55, 0.95), Game.font_title)
 	_status.visible = level.coop
 	box.add_child(_status)
@@ -101,10 +112,18 @@ func setup(l: Level) -> void:
 	_toast = _label("", 30, Color(0.7, 1.0, 1.0), Game.font_title)
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.offset_left = -500
-	_toast.offset_right = 500
-	_toast.offset_top = 110
-	_toast.offset_bottom = 160
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.offset_top = 104
+	var pill := _glass_box()
+	pill.set_corner_radius_all(26)
+	pill.border_width_left = 0
+	pill.set_border_width_all(1)
+	pill.border_color = Color(0.45, 1.0, 1.0, 0.45)
+	pill.content_margin_left = 30
+	pill.content_margin_right = 30
+	pill.content_margin_top = 6
+	pill.content_margin_bottom = 8
+	_toast.add_theme_stylebox_override("normal", pill)
 	_toast.modulate.a = 0.0
 	root.add_child(_toast)
 	refresh()
@@ -118,6 +137,26 @@ func _label(text: String, size: int, color: Color, font: Font) -> Label:
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+func _glass_box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.02, 0.08, 0.5)
+	sb.border_color = Color(0.35, 0.95, 1.0, 0.8)
+	sb.border_width_left = 3
+	sb.set_corner_radius_all(10)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 16
+	sb.content_margin_right = 18
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 10
+	return sb
+
+
+func _pop(c: Control, amount := 1.35) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(amount, amount)
+	c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _vignette() -> Texture2D:
@@ -151,8 +190,18 @@ func _touch_sync() -> void:
 func refresh() -> void:
 	if not _life:
 		return
-	_life.text = "LIFE %d" % (level.lives_used + 1)
+	var lives := level.lives_used + 1
+	_life.text = "LIFE %d" % lives
+	if _shown_lives >= 0 and lives != _shown_lives:
+		_pop(_life)
+	_shown_lives = lives
+	if _par and _par.visible:
+		var over := lives > int(level.data.par)
+		_par.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 0.85) if over else Color(1.0, 0.85, 0.5, 0.8))
+	var grew := level.echoes.size() > _shown_echoes
+	_shown_echoes = level.echoes.size()
 	for c in _pips.get_children():
+		_pips.remove_child(c)
 		c.queue_free()
 	for i in level.max_echoes:
 		var p := Panel.new()
@@ -171,6 +220,9 @@ func refresh() -> void:
 		p.add_theme_stylebox_override("panel", sb)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pips.add_child(p)
+		if grew and i == level.echoes.size() - 1:
+			p.pivot_offset = Vector2(8, 8)
+			_pop.call_deferred(p, 1.8)
 
 
 func toast(text: String) -> void:
@@ -178,9 +230,13 @@ func toast(text: String) -> void:
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast.modulate.a = 0.0
-	_toast.scale = Vector2.ONE
+	_toast.pivot_offset = _toast.get_combined_minimum_size() * 0.5
+	_toast.scale = Vector2(0.85, 0.85)
 	_toast_tween = create_tween()
+	_toast_tween.set_parallel()
 	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.15)
+	_toast_tween.tween_property(_toast, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tween.chain()
 	_toast_tween.tween_interval(1.4)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
@@ -218,7 +274,20 @@ func show_intro() -> void:
 	v.add_child(a)
 	var b := _label(String(level.data.name).to_upper(), 58, Color(1, 1, 1), Game.font_title)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_color_override("font_outline_color", Color(0.2, 0.8, 1.0, 0.35))
+	b.add_theme_constant_override("outline_size", 10)
 	v.add_child(b)
+	var line := ColorRect.new()
+	line.color = Color(0.35, 0.95, 1.0, 0.8)
+	line.custom_minimum_size = Vector2(0, 2)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(line)
+	line.create_tween().tween_property(line, "custom_minimum_size:x", 420.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not level.coop and level.data.has("par"):
+		var info := _label("PAR %d   -   %d ECHOES%s" % [level.data.par, level.max_echoes, "   -   DARK" if level.dark else ""], 16, Color(1.0, 0.85, 0.5, 0.85), Game.font_title)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(info)
 	var c := _label(level.data.get("log", ""), 22, Color(0.9, 0.8, 1.0, 0.85), Game.font_body)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

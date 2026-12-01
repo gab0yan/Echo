@@ -4,6 +4,8 @@ uniform vec3 top_color : source_color = vec3(0.80, 0.56, 0.44);
 uniform vec3 side_color : source_color = vec3(0.62, 0.34, 0.26);
 uniform vec3 deep_color : source_color = vec3(0.30, 0.14, 0.16);
 uniform float darken = 0.0;
+uniform vec3 vein_color : source_color = vec3(0.35, 0.9, 1.0);
+uniform float veins = 1.0;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -33,7 +35,15 @@ void fragment() {
 	c = mix(c, top_color * (0.82 + 0.35 * n), top);
 	float crater = smoothstep(0.78, 0.8, noise(uv * 2.3 + 3.0)) * (1.0 - top);
 	c *= 1.0 - crater * 0.25;
+	// rare thin crystal veins that pulse with the Echo
+	float v = abs(noise(uv * 0.85 + 13.0) - 0.5);
+	float mask = smoothstep(0.62, 0.8, noise(uv * 0.23 + 41.0));
+	float vein = smoothstep(0.012, 0.0, v) * mask * (1.0 - top) * veins * (1.0 - darken);
+	float pulse = 0.5 + 0.5 * sin(TIME * 1.3 + wpos.x * 0.45 - wpos.y * 0.3);
 	ALBEDO = c * (1.0 - darken);
+	EMISSION = vein_color * vein * pulse * 0.6;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
+	RIM = 0.15 * (1.0 - darken);
+	RIM_TINT = 0.8;
 }

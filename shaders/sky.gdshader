@@ -10,6 +10,9 @@ uniform vec3 band_b : source_color = vec3(0.5, 0.26, 0.36);
 uniform vec3 moon_dir = vec3(-0.25, 0.45, -1.0);
 uniform float moon_size = 0.045;
 uniform float dim = 1.0;
+uniform vec3 aurora_a : source_color = vec3(0.25, 1.0, 0.78);
+uniform vec3 aurora_b : source_color = vec3(0.75, 0.35, 1.0);
+uniform float aurora = 1.0;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -23,6 +26,23 @@ float noise(vec3 x) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// Curtains of light: the magnetic field the old crews called the Echo.
+vec3 curtains(vec3 d, float h) {
+	float az = atan(d.x, -d.z);
+	vec3 col = vec3(0.0);
+	for (int i = 0; i < 2; i++) {
+		float fi = float(i);
+		float base = 0.13 + fi * 0.1 + sin(az * (2.0 + fi) + TIME * (0.05 + fi * 0.03) + noise(vec3(az * 1.5, fi * 7.0, TIME * 0.04)) * 2.5) * 0.06;
+		float rise = h - base;
+		float curtain = smoothstep(-0.015, 0.012, rise) * exp(-max(rise, 0.0) * (9.0 - fi * 3.0));
+		float rays = 0.45 + 0.55 * noise(vec3(az * 40.0, TIME * 0.35 + fi * 3.0, fi));
+		rays *= 0.6 + 0.4 * sin(az * 23.0 + TIME * 0.6 + fi);
+		vec3 tint = mix(aurora_a, aurora_b, smoothstep(0.0, 0.16, rise) * 0.9 + fi * 0.25);
+		col += tint * curtain * rays * (0.75 - fi * 0.25);
+	}
+	return col * smoothstep(-0.05, 0.12, h);
 }
 
 vec4 body(vec3 d, vec3 dir, float size, vec3 ca, vec3 cb, float bands) {
@@ -65,6 +85,7 @@ void sky() {
 	c += vec3(1.0, 0.95, 0.9) * step(0.9965, s) * tw * smoothstep(-0.05, 0.15, h) * (0.5 + 0.5 * hash(cell + 3.0));
 	vec3 cell2 = floor(d * 90.0);
 	c += vec3(0.8, 0.9, 1.0) * step(0.9985, hash(cell2 + 7.0)) * 1.3 * smoothstep(0.0, 0.2, h);
+	c += curtains(d, h) * aurora;
 	vec4 pl = body(d, planet_dir, planet_size, band_a, band_b, 7.0);
 	c = mix(c, pl.rgb, pl.a) + pl.rgb * (1.0 - pl.a);
 	vec4 mo = body(d, moon_dir, moon_size, vec3(0.75, 0.78, 0.85), vec3(0.5, 0.52, 0.6), 2.0);
