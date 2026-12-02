@@ -1,39 +1,161 @@
 extends Node
 
+# Scripted solutions, one array of commands per life. Run headless:
+#   godot --headless --fixed-fps 60 --path . res://tools/test_run.tscn
+# ECHO_ONLY=<n> runs one level, ECHO_NEG=1 runs the shortcut checks (they must FAIL),
+# ECHO_REC=<dir> saves the winning lives for the trailer, ECHO_TRACE=1 prints positions.
+# "until" takes a GDScript expression over p (player), L (level) and t (tick).
+
 const SOL := {
-	0: [[["jr", 6.0], ["jr", 10.9], ["jr", 18.0], ["jn"], ["win"]]],
-	1: [[["rt", 9.3], ["q"]], [["win"]]],
-	2: [[["rt", 13.4], ["q"]], [["rt", 11.5], ["wait_echo", 0], ["jr", 12.0], ["jn"], ["win"]]],
-	3: [[["rt", 6.3], ["q"]], [["rt", 14.3], ["q"]], [["win"]]],
-	4: [[["jr", 8.6], ["die"]], [["jr", 8.6], ["jn"], ["die"]], [["jr", 8.6], ["jn"], ["jn"], ["win"]]],
-	5: [[["rt", 6.3], ["q"]], [["rt", 15.0], ["lift_down", 0], ["hop", 16.8], ["lift_up", 0], ["win"]]],
-	6: [[["rt", 9.4], ["q"]], [["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["rt", 12.4], ["q"]], [["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["wait_echo", 1], ["jn"], ["jn"], ["win"]]],
-	7: [[["rt", 5.3], ["q"]], [["jr", 12.6], ["die"]], [["jr", 12.6], ["jn"], ["rt", 25.4], ["q"]], [["jr", 12.6], ["jn"], ["rt", 23.5], ["wait_echo", 2], ["jr", 24.2], ["jn"], ["win"]]],
-	8: [[["rt", 11.0], ["jn"], ["climb", 8.7, 1], ["win"]]],
-	9: [[["win"]]],
-	10: [[["die"]], [["win"]]],
-	11: [[["lt_y", 6.0], ["rt", 6.3], ["q"]], [["win"]]],
-	12: [[["rt", 3.3], ["lift_down", 0], ["hop", 4.9], ["lift_up", 0], ["rt", 20.4], ["q"]], [["rt", 3.3], ["lift_down", 0], ["hop", 4.9], ["lift_up", 0], ["rt", 19.0], ["wait_echo", 0], ["jr", 19.2], ["jn"], ["win"]]],
-	13: [[["rt", 5.3], ["q"]], [["jr", 11.6], ["die"]], [["jr", 11.6], ["jn"], ["win"]]],
-	14: [[["die"]], [["cling_r"], ["climb", 9.6, 1], ["win"]]],
-	15: [[["rt", 8.4], ["wait_y", 9.0], ["lt", 4.7], ["q"]], [["die"]], [["win"]]],
+	0: [[["jr", 5.2], ["jr", 10.0], ["jn"], ["jr", 15.5], ["jr", 24.3], ["jr", 28.2], ["win"]]],
+	1: [[["rt", 9.3], ["q"]], [["jr", 20.3], ["win"]]],
+	2: [
+		[["rt", 8.3], ["q"]],
+		[["rt", 6.5], ["wait_echo", 0], ["jr", 7.2], ["jn"], ["rt", 18.3], ["q"]],
+		[["rt", 6.5], ["wait_echo", 0], ["jr", 7.2], ["jn"], ["rt", 17.0], ["wait_echo", 1], ["jr", 17.4], ["jn"], ["win"]],
+	],
+	3: [
+		[["rt", 11.3], ["w", 70], ["lt", 6.8], ["w", 50], ["lt", 3.8], ["q"]],
+		[["rt", 22.0], ["jr", 22.2], ["win"]],
+	],
+	4: [
+		[["jr", 7.6], ["die"]],
+		[["jr", 7.6], ["floor"], ["hop", 14.3], ["floor"], ["q"]],
+		[["jr", 7.6], ["floor"], ["hop", 14.3], ["floor"], ["jn"], ["die"]],
+		[["jr", 7.6], ["floor"], ["hop", 14.3], ["floor"], ["jn"], ["floor"], ["jn"], ["win"]],
+	],
+	5: [
+		[["rt", 9.3], ["q"]],
+		[["lt", 3.6], ["lift_down", 0], ["hopl", 2.2], ["lift_up", 0], ["hop", 5.3], ["q"]],
+		[["rt", 19.3], ["q"]],
+		[["rt", 18.0], ["wait_echo", 1], ["jr", 18.4], ["jn"], ["win"]],
+	],
+	6: [
+		[["rt", 6.3], ["q"]],
+		[["rt", 5.0], ["wait_echo", 0], ["hop", 6.4], ["jn"], ["jr", 10.6], ["rt", 14.3], ["q"]],
+		[["rt", 5.0], ["wait_echo", 0], ["hop", 6.4], ["jn"], ["jr", 10.6], ["rt", 13.0], ["wait_echo", 1], ["jr", 13.4], ["jn"], ["rt", 22.3], ["q"]],
+		[["rt", 5.0], ["wait_echo", 0], ["hop", 6.4], ["jn"], ["jr", 10.6], ["rt", 13.0], ["wait_echo", 1], ["jr", 13.4], ["jn"], ["rt", 21.0], ["wait_echo", 2], ["jr", 21.4], ["jn"], ["win"]],
+	],
+	7: [
+		[["rt", 9.3], ["w", 150], ["lt", 2.8], ["q"]],
+		[["jr", 16.6], ["die"]],
+		[["jr", 16.6], ["floor"], ["jn"], ["rt", 30.3], ["q"]],
+		[["jr", 16.6], ["floor"], ["jn"], ["rt", 29.0], ["wait_echo", 2], ["jr", 29.4], ["jn"], ["win"]],
+	],
+	8: [
+		[["rt", 4.3], ["q"]],
+		[["rt", 7.8], ["jn"], ["climb", 8.2, 1], ["rt", 17.3], ["q"]],
+		[["rt", 7.8], ["jn"], ["climb", 8.2, 1], ["rt", 16.0], ["wait_echo", 1], ["jr", 16.4], ["jn"], ["win"]],
+	],
+	9: [
+		[["lt", 3.2], ["until", "p.position.y > 9.8"], ["hold", 1], ["until", "p.position.x > 6.2"], ["hold", 0], ["floor"], ["q"]],
+		[["jr", 11.3], ["until", "p.position.x > 14.5"], ["hold", 0], ["until", "p.position.y > 5.0"], ["hold", 1], ["floor"], ["rt", 23.3], ["q"]],
+		[["jr", 11.3], ["until", "p.position.x > 14.5"], ["hold", 0], ["until", "p.position.y > 5.0"], ["hold", 1], ["floor"], ["rt", 22.0], ["wait_echo", 1], ["jr", 22.4], ["jn"], ["win"]],
+	],
+	10: [
+		[["rt", 4.3], ["q"]],
+		[["die"]],
+		[["die"]],
+		[["win"]],
+	],
+	11: [
+		[["hold", -1], ["until", "p.position.y > 8.0"], ["hold", 0]],
+		[["hold", -1], ["until", "p.position.y > 8.0"], ["hold", 0], ["floor"], ["jn"], ["floor"], ["hop", 9.8], ["q"]],
+		[["jr", 17.3], ["win"]],
+	],
+	12: [
+		[["rt", 4.3], ["q"]],
+		[["rt", 5.3], ["until", "L.lifts[0].t < 0.02 and L.lifts[0].wait > 0.0"], ["hop", 7.0], ["lift_up", 0], ["jn"], ["die"]],
+		[["rt", 5.3], ["until", "L.lifts[0].t < 0.02 and L.lifts[0].wait > 0.0"], ["hop", 7.0], ["lift_up", 0], ["jn"], ["floor"], ["jn"], ["rt", 29.3], ["q"]],
+		[["rt", 5.3], ["until", "L.lifts[0].t < 0.02 and L.lifts[0].wait > 0.0"], ["hop", 7.0], ["lift_up", 0], ["jn"], ["floor"], ["jn"], ["rt", 28.0], ["wait_echo", 2], ["jr", 28.4], ["jn"], ["win"]],
+	],
+	13: [
+		[["rt", 5.3], ["q"]],
+		[["jr", 10.6], ["die"]],
+		[["jr", 10.6], ["floor"], ["jn"], ["rt", 20.3], ["q"]],
+		[["jr", 10.6], ["floor"], ["jn"], ["rt", 22.4], ["until", "L.lifts[0].t < 0.02 and L.lifts[0].wait > 0.0"], ["hop", 24.0], ["lift_up", 0], ["win"]],
+	],
+	14: [
+		[["rt", 4.3], ["q"]],
+		[["die"]],
+		[["hold", 1], ["until", "p.clinging"], ["climb", 7.9, 1], ["jr", 15.4], ["die"]],
+		[["hold", 1], ["until", "p.clinging"], ["climb", 7.9, 1], ["jr", 15.4], ["floor"], ["jn"], ["win"]],
+	],
+	15: [
+		[["hold", -1], ["until", "p.position.y > 9.5"], ["hold", 1], ["until", "p.position.x > 7.2"], ["hold", 0], ["floor"], ["w", 150], ["rt", 10.3], ["q"]],
+		[["die"]],
+		[["die"], ["until", "p.position.x > 28.0 and p.position.y > 7.5"], ["jn"], ["die"]],
+		[["hold", 1], ["until", "p.position.x > 28.0 and p.position.y > 7.5"], ["jn"], ["floor"], ["jn"], ["win"]],
+	],
 }
 
 const NEG := {
-	8: [[["rt", 11.0], ["jn"], ["w", 200], ["win"]]],
-	10: [[["win"]]],
-	11: [[["win"]]],
-	12: [[["rt", 3.3], ["lift_down", 0], ["hop", 4.9], ["lift_up", 0], ["jr", 19.0], ["jn"], ["win"]]],
-	13: [[["rt", 5.3], ["q"]], [["jr", 11.6], ["win"]]],
-	14: [[["jr", 12.2], ["jn"], ["climb", 9.6, 1], ["win"]]],
-	15: [[["rt", 8.4], ["wait_y", 9.0], ["lt", 4.7], ["q"]], [["win"]]],
-	1: [[["win"]]],
-	2: [[["jr", 12.0], ["jn"], ["jn"], ["win"]]],
-	3: [[["rt", 6.3], ["q"]], [["win"]]],
-	4: [[["jr", 8.6], ["win"]]],
-	5: [[["rt", 15.0], ["lift_down", 0], ["hop", 16.8], ["w", 200], ["win"]]],
-	6: [[["rt", 9.4], ["q"]], [["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["jn"], ["jn"], ["win"]]],
-	7: [[["jr", 12.6], ["win"]]],
+	1: [[["jr", 20.3], ["win"]]],
+	2: [[["rt", 8.3], ["q"]], [["rt", 6.5], ["wait_echo", 0], ["jr", 7.2], ["jn"], ["win"]]],
+	3: [
+		[["rt", 11.3], ["q"]], [["lt", 6.8], ["q"]], [["lt", 3.8], ["q"]],
+		[["rt", 22.0], ["jr", 22.2], ["win"]],
+	],
+	4: [
+		[["jr", 7.6], ["die"]],
+		[["jr", 7.6], ["floor"], ["hop", 14.3], ["floor"], ["q"]],
+		[["jr", 7.6], ["floor"], ["hop", 14.3], ["floor"], ["jn"], ["win"]],
+	],
+	5: [
+		[["rt", 19.3], ["q"]],
+		[["rt", 9.3], ["q"]],
+		[["lt", 3.6], ["lift_down", 0], ["hopl", 2.2], ["lift_up", 0], ["hop", 5.3], ["q"]],
+		[["rt", 18.0], ["jr", 18.4], ["jn"], ["win"]],
+	],
+	6: [
+		[["rt", 5.0], ["hop", 6.4], ["jn"], ["win"]],
+	],
+	7: [
+		[["rt", 9.3], ["q"]],
+		[["jr", 16.6], ["die"]],
+		[["jr", 16.6], ["floor"], ["jn"], ["rt", 30.3], ["q"]],
+		[["jr", 16.6], ["floor"], ["jn"], ["rt", 29.0], ["wait_echo", 2], ["jr", 29.4], ["jn"], ["win"]],
+	],
+	8: [
+		[["rt", 4.6], ["jn"], ["spam", 1, 400], ["rt", 7.8], ["jn"], ["spam", 1, 400], ["win"]],
+	],
+	9: [
+		[["jr", 11.3], ["until", "p.position.x > 14.5"], ["hold", 0], ["until", "p.position.y > 5.0"], ["hold", 1], ["floor"], ["win"]],
+	],
+	10: [
+		[["die"]],
+		[["win"]],
+	],
+	11: [
+		[["hold", -1], ["until", "p.position.y > 8.0"], ["hold", 1], ["until", "p.position.x > 9.0"], ["q"]],
+		[["jr", 17.3], ["win"]],
+	],
+	12: [
+		[["rt", 5.3], ["until", "L.lifts[0].t < 0.02 and L.lifts[0].wait > 0.0"], ["hop", 7.0], ["lift_up", 0], ["jn"], ["win"]],
+	],
+	13: [
+		[["jr", 10.6], ["die"]],
+		[["jr", 10.6], ["floor"], ["jn"], ["rt", 22.4], ["hop", 24.0], ["win"]],
+	],
+	14: [
+		[["die"]],
+		[["hold", 1], ["until", "p.clinging"], ["climb", 7.9, 1], ["win"]],
+	],
+	15: [
+		[["hold", -1], ["until", "p.position.y > 9.5"], ["hold", 1], ["until", "p.position.x > 7.2"], ["hold", 0], ["floor"], ["q"]],
+		[["die"]],
+		[["die"], ["until", "p.position.x > 28.0 and p.position.y > 7.5"], ["jn"], ["die"]],
+		[["hold", 1], ["until", "p.position.x > 28.0 and p.position.y > 7.5"], ["jn"], ["floor"], ["jn"], ["win"]],
+	],
+}
+
+# slower routes a first-time player would take: they must still work (2 stars)
+const ALT := {
+	3: [
+		[["rt", 11.3], ["w", 70], ["lt", 3.8], ["q"]],
+		[["lt", 6.8], ["q"]],
+		[["rt", 22.0], ["jr", 22.2], ["win"]],
+	],
 }
 
 var level: Level
@@ -44,7 +166,7 @@ func _ready() -> void:
 	Game.save_enabled = false
 	var only := OS.get_environment("ECHO_ONLY")
 	var neg := OS.get_environment("ECHO_NEG") != ""
-	var table: Dictionary = NEG if neg else SOL
+	var table: Dictionary = NEG if neg else (ALT if OS.get_environment("ECHO_ALT") != "" else SOL)
 	for idx in table:
 		if only != "" and str(idx + 1) != only:
 			continue
@@ -91,64 +213,73 @@ func _jump() -> void:
 	Input.action_release("jump")
 
 
+func _check(expr: String) -> bool:
+	var e := Expression.new()
+	if e.parse(expr, ["p", "L", "t"]) != OK:
+		push_error("bad expression: " + expr)
+		return true
+	return bool(e.execute([level.player, level, level.tick], self))
+
+
 func _do(cmd: Array) -> void:
 	var p := level.player
 	match cmd[0]:
-		"jr":
-			Input.action_press("move_right")
+		"jr", "jl":
+			var d := 1.0 if cmd[0] == "jr" else -1.0
+			_hold(d)
 			var n := 0
-			while p.position.x < cmd[1] and n < 900:
+			while (p.position.x - cmd[1]) * d < 0.0 and n < 900:
 				await _f()
 				n += 1
 			await _jump()
 		"jn":
-			Input.action_press("move_right")
+			_hold(1.0)
 			await _jump()
-		"rt":
-			Input.action_press("move_right")
+		"jln":
+			_hold(-1.0)
+			await _jump()
+		"ju":
+			_hold(0.0)
+			await _jump()
+		"rt", "lt":
+			var d := 1.0 if cmd[0] == "rt" else -1.0
+			_hold(d)
 			var n := 0
-			while p.position.x < cmd[1] and n < 900:
+			while (p.position.x - cmd[1]) * d < 0.0 and n < 900:
 				await _f()
 				n += 1
-			Input.action_release("move_right")
+			_hold(0.0)
 			await _f(25)
-		"q":
+		"hold":
+			_hold(cmd[1])
+		"floor":
 			await _wait_floor()
+		"until":
+			var n := 0
+			while not _check(cmd[1]) and n < 1500 and not p.dead:
+				await _f()
+				n += 1
+		"q":
+			if not p.clinging:
+				await _wait_floor()
 			Input.action_press("echo")
 			await _f(2)
 			Input.action_release("echo")
 			await _f(2)
-		"win":
-			Input.action_press("move_right")
+		"win", "winl":
+			_hold(1.0 if cmd[0] == "win" else -1.0)
 			var n := 0
-			while not level.finished and n < 1200 and not p.dead:
+			while not level.finished and n < 1500 and not p.dead:
 				await _f()
 				n += 1
 		"w":
 			await _f(cmd[1])
-		"lt":
-			_hold(-1.0)
-			var n := 0
-			while p.position.x > cmd[1] and n < 900:
-				await _f()
-				n += 1
-			_hold(0.0)
-			await _f(25)
-		"lt_y":
-			_hold(-1.0)
-			var n := 0
-			while p.position.y < cmd[1] and n < 900:
-				await _f()
-				n += 1
-			await _f(10)
-			_hold(0.0)
-		"wait_y":
-			var n := 0
-			while p.position.y < cmd[1] and n < 900:
-				await _f()
-				n += 1
-		"cling_r":
+		"die":
 			_hold(1.0)
+		"diel":
+			_hold(-1.0)
+		"cling":
+			_hold(cmd[1])
 			var n := 0
 			while not p.clinging and n < 600 and not p.dead:
 				await _f()
@@ -165,10 +296,24 @@ func _do(cmd: Array) -> void:
 				else:
 					await _f()
 				n += 1
+				if OS.get_environment("ECHO_TRACE") == "2":
+					print("    climb n=%d pos=(%.2f,%.2f) v=(%.2f,%.2f) cling=%s wall=%s lw=%s" % [n, p.position.x, p.position.y, p.velocity.x, p.velocity.y, p.clinging, p.is_on_wall(), p._last_wall])
 			_hold(cmd[2])
 			await _wait_floor()
-		"die":
-			Input.action_press("move_right")
+		"spam":
+			# hug one wall and wall-jump every time you grip it
+			_hold(cmd[1])
+			var top := p.position.y
+			for i in cmd[2]:
+				if p.clinging:
+					Input.action_press("jump")
+					await _f(6)
+					Input.action_release("jump")
+					_hold(cmd[1])
+				else:
+					await _f()
+				top = maxf(top, p.position.y)
+			print("    spam max y %.2f" % top)
 		"wait_echo":
 			var n := 0
 			while not level.echoes[cmd[1]].solid and n < 900:
@@ -184,17 +329,20 @@ func _do(cmd: Array) -> void:
 			while level.lifts[cmd[1]].t < 0.98 and n < 900:
 				await _f()
 				n += 1
-		"hop":
-			Input.action_press("move_right")
+		"hop", "hopl":
+			var d := 1.0 if cmd[0] == "hop" else -1.0
+			_hold(d)
 			Input.action_press("jump")
 			var n := 0
-			while p.position.x < cmd[1] and n < 120:
+			while (p.position.x - cmd[1]) * d < 0.0 and n < 120:
 				await _f()
 				n += 1
-			Input.action_release("move_right")
+			_hold(0.0)
 			await _f(10)
 			Input.action_release("jump")
 			await _wait_floor()
+		_:
+			push_error("unknown command %s" % cmd[0])
 
 
 func _run(idx: int, table: Dictionary) -> void:
@@ -214,14 +362,14 @@ func _run(idx: int, table: Dictionary) -> void:
 			await _do(cmd)
 			if level.finished:
 				break
+			if OS.get_environment("ECHO_TRACE") != "":
+				print("  L%d life%d %s -> t=%d pos=(%.2f, %.2f) floor=%s cling=%s dead=%s" % [idx + 1, li, str(cmd), level.tick, level.player.position.x, level.player.position.y, level.player.is_on_floor(), level.player.clinging, level.player.dead])
 		if level.finished:
 			break
 		var n := 0
 		while level.lives_used == start and n < 1200:
 			await _f()
 			n += 1
-			if OS.get_environment("ECHO_TRACE") != "" and n % 30 == 0:
-				print("  t=%d pos=(%.2f, %.2f) wind=%s floor=%s doorA=%s" % [n, level.player.position.x, level.player.position.y, level.player.in_wind, level.player.is_on_floor(), level.channels.get("a")])
 		_release()
 		var last: Echo = level.echoes[-1] if level.echoes.size() > 0 else null
 		trace.append("life%d -> echo at (%.2f, %.2f)%s" % [start + 1, last.frames[-1].x if last else -1.0, last.frames[-1].y if last else -1.0, " died" if last and last.died else ""])
@@ -241,7 +389,8 @@ func _run(idx: int, table: Dictionary) -> void:
 		var fa := FileAccess.open("%s/level_%d.json" % [rec_dir, idx + 1], FileAccess.WRITE)
 		fa.store_string(JSON.stringify(lives))
 		fa.close()
-	log_lines.append("LEVEL %d %s  lives=%d  player=(%.2f, %.2f)  %s" % [idx + 1, "PASS" if level.finished else "FAIL", level.lives_used + 1, level.player.position.x, level.player.position.y, " | ".join(trace)])
+	var par: int = level.data.par
+	log_lines.append("LEVEL %d %s  lives=%d par=%d  player=(%.2f, %.2f)  %s" % [idx + 1, "PASS" if level.finished else "FAIL", level.lives_used + 1, par, level.player.position.x, level.player.position.y, " | ".join(trace)])
 	level.queue_free()
 	await _f(3)
 

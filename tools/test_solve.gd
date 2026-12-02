@@ -8,6 +8,7 @@ var log_lines: Array[String] = []
 
 func _ready() -> void:
 	Game.save_enabled = false
+	# ECHO_SET=coop solves every co-op level at par; ECHO_SET=coopneg checks there are no shortcuts.
 	var mode := OS.get_environment("ECHO_SET")
 	var only := OS.get_environment("ECHO_ONLY")
 	var neg := mode.ends_with("neg")
@@ -37,70 +38,9 @@ func still(i: int) -> bool:
 	return P(i).is_on_floor() and absf(P(i).velocity.x) < 0.2
 
 
+# Single-player levels are checked by tools/test_run.gd; this tool covers co-op.
 func solutions(idx: int, coop: bool) -> Array:
-	if coop:
-		return _coop_solutions(idx)
-	match idx:
-		0:
-			return [[[["jr", 6.0], ["jr", 10.9], ["jr", 18.0], ["jn"], ["rt", 23.0], ["jr", 25.3], ["win"]]]]
-		1:
-			return [[[["rt", 9.3], ["q"]]], [[["jr", 11.0], ["jr", 19.0], ["win"]]]]
-		2:
-			return [
-				[[["rt", 9.4], ["q"]]],
-				[[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["rt", 13.3], ["q"]]],
-				[[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["jr", 11.8], ["win"]]],
-			]
-		3:
-			return [[[["rt", 7.4], ["q"]]], [[["jr", 4.9], ["rt", 17.4], ["q"]]], [[["jr", 4.9], ["jr", 14.9], ["win"]]]]
-		4:
-			return [[[["lt", 2.6], ["q"]]], [[["jr", 7.6], ["die"]]], [[["jr", 7.6], ["jn"], ["die"]]], [[["jr", 7.6], ["jn"], ["jn"], ["win"]]]]
-		5:
-			return [
-				[[["lt", 2.6], ["q"]]],
-				[[["rt", 9.0], ["lift_down", 0], ["hop", 10.8], ["lift_up", 0], ["rt", 19.4], ["q"]]],
-				[[["rt", 9.0], ["lift_down", 0], ["hop", 10.8], ["lift_up", 0], ["rt", 17.6], ["wait_echo", 1], ["jr", 17.9], ["jn"], ["win"]]],
-			]
-		6:
-			return [
-				[[["rt", 9.4], ["q"]]],
-				[[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["rt", 12.4], ["q"]]],
-				[[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["wait_echo", 1], ["jn"], ["jn"], ["win"]]],
-			]
-		7:
-			return [
-				[[["rt", 5.3], ["q"]]],
-				[[["jr", 12.6], ["die"]]],
-				[[["jr", 12.6], ["jn"], ["rt", 25.4], ["q"]]],
-				[[["jr", 12.6], ["jn"], ["rt", 23.5], ["wait_echo", 2], ["jr", 24.2], ["jn"], ["win"]]],
-			]
-		8:
-			return [[[["lt", 1.6], ["q"]]], [[["rt", 11.0], ["jn"], ["climb", 8.7, 1.0], ["win"]]]]
-		9:
-			return [[[["rt", 10.4], ["wait_y", 8.8], ["rt", 16.3], ["q"]]], [[["win"]]]]
-		10:
-			return [[[["die"]]], [[["rt", 15.3], ["q"]]], [[["rt", 13.6], ["jr", 13.6], ["win"]]]]
-		11:
-			return [[[["lt_y", 6.0], ["rt", 6.3], ["q"]]], [[["lt_y", 6.0], ["rt", 5.2], ["q"]]], [[["win"]]]]
-		12:
-			var ride := [["rt", 3.3], ["lift_down", 0], ["hop", 4.9], ["lift_up", 0]]
-			return [
-				[ride + [["rt", 20.4], ["q"]]],
-				[ride + [["rt", 19.0], ["wait_echo", 0], ["jr", 19.2], ["jn"], ["rt", 25.2], ["jr", 25.6], ["die"]]],
-				[ride + [["rt", 19.0], ["wait_echo", 0], ["jr", 19.2], ["jn"], ["rt", 25.2], ["jr", 25.6], ["jn"], ["win"]]],
-			]
-		13:
-			return [
-				[[["rt", 6.3], ["q"]]],
-				[[["lt_y", 6.0], ["rt", 18.3], ["q"]]],
-				[[["jr", 4.8], ["jr", 25.6], ["die"]]],
-				[[["jr", 4.8], ["jr", 25.6], ["jn"], ["win"]]],
-			]
-		14:
-			return [[[["die"]]], [[["lt", 1.6], ["q"]]], [[["cling_r"], ["climb", 9.6, 1.0], ["win"]]]]
-		15:
-			return [[[["rt", 8.4], ["wait_y", 9.0], ["lt", 4.7], ["q"]]], [[["die"]]], [[["lt", 1.6], ["q"]]], [[["win"]]]]
-	return []
+	return _coop_solutions(idx) if coop else []
 
 
 func _coop_solutions(idx: int) -> Array:
@@ -180,50 +120,18 @@ func _coop_solutions(idx: int) -> Array:
 
 
 func negatives(idx: int, coop: bool) -> Array:
-	if coop:
-		# Every co-op solution with one setup life removed must not reach the beacons.
-		var sol := _coop_solutions(idx)
-		if sol.size() < 2:
-			return []
-		var variants := []
-		for skip in sol.size() - 1:
-			var v := sol.duplicate()
-			v.remove_at(skip)
-			variants.append(v)
-		return variants
-	match idx:
-		1:
-			return [[[["jr", 11.0], ["jr", 19.0], ["win"]]]]
-		2:
-			return [[[["rt", 9.4], ["q"]]], [[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["jr", 11.8], ["win"]]]]
-		3:
-			return [[[["jr", 4.9], ["win"]]], [[["rt", 7.4], ["q"]]], [[["jr", 4.9], ["jr", 14.9], ["win"]]]]
-		4:
-			return [[[["lt", 2.6], ["q"]]], [[["jr", 7.6], ["die"]]], [[["jr", 7.6], ["jn"], ["win"]]]]
-		5:
-			return [[[["lt", 2.6], ["q"]]], [[["rt", 9.0], ["lift_down", 0], ["hop", 10.8], ["lift_up", 0], ["win"]]]]
-		6:
-			return [[[["rt", 9.4], ["q"]]], [[["rt", 7.5], ["wait_echo", 0], ["jr", 8.0], ["jn"], ["jn"], ["jn"], ["win"]]]]
-		7:
-			return [[[["jr", 12.6], ["win"]]]]
-		8:
-			return [[[["rt", 11.0], ["jn"], ["climb", 8.7, 1.0], ["win"]]]]
-		9:
-			return [[[["win"]]]]
-		10:
-			return [[[["die"]]], [[["rt", 13.6], ["jr", 13.6], ["win"]]]]
-		11:
-			return [[[["lt_y", 6.0], ["rt", 6.3], ["q"]]], [[["win"]]]]
-		12:
-			var ride := [["rt", 3.3], ["lift_down", 0], ["hop", 4.9], ["lift_up", 0]]
-			return [[ride + [["rt", 20.4], ["q"]]], [ride + [["rt", 19.0], ["wait_echo", 0], ["jr", 19.2], ["jn"], ["rt", 25.2], ["jr", 25.6], ["win"]]]]
-		13:
-			return [[[["rt", 6.3], ["q"]]], [[["jr", 4.8], ["jr", 25.6], ["die"]]], [[["jr", 4.8], ["jr", 25.6], ["jn"], ["win"]]]]
-		14:
-			return [[[["die"]]], [[["cling_r"], ["climb", 9.6, 1.0], ["win"]]]]
-		15:
-			return [[[["rt", 8.4], ["wait_y", 9.0], ["lt", 4.7], ["q"]]], [[["die"]]], [[["win"]]]]
-	return []
+	if not coop:
+		return []
+	# Every co-op solution with one setup life removed must not reach the beacons.
+	var sol := _coop_solutions(idx)
+	if sol.size() < 2:
+		return []
+	var variants := []
+	for skip in sol.size() - 1:
+		var v := sol.duplicate()
+		v.remove_at(skip)
+		variants.append(v)
+	return variants
 
 
 func _f(n := 1) -> void:

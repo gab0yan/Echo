@@ -84,3 +84,35 @@ static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	for k in params:
 		m.set_shader_parameter(k, params[k])
 	return m
+
+
+static func particles(color: Color, amount: int, life: float, vel: Vector3, size: float, spread: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color.WHITE
+	quad.material = mat
+	p.mesh = quad
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = spread
+	p.direction = vel.normalized() if vel.length() > 0.0 else Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = vel.length() * 0.6
+	p.initial_velocity_max = vel.length()
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	var grad := Gradient.new()
+	grad.set_color(0, Color(color, 0.0))
+	grad.add_point(0.2, color)
+	grad.set_color(grad.get_point_count() - 1, Color(color, 0.0))
+	p.color_ramp = grad
+	return p

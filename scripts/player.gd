@@ -58,6 +58,8 @@ var _squash := 1.0
 var _lock := 0.0
 var _bounce_cd := 0.0
 var _bouncing := false
+# side of the last wall jumped off: you can't re-grip it until you land or grip the other side
+var _last_wall := 0.0
 
 
 func _ready() -> void:
@@ -108,6 +110,7 @@ func reset_to(pos: Vector3) -> void:
 	_lock = 0.0
 	_bounce_cd = 0.0
 	_bouncing = false
+	_last_wall = 0.0
 	_was_on_floor = true
 	model.rotation = Vector3(0, PI * 0.5 * 0.78, 0)
 	model.scale = Vector3.ONE
@@ -223,12 +226,14 @@ func _physics_process(delta: float) -> void:
 	var dir := _axis() if controllable else 0.0
 	var on_floor := is_on_floor()
 	_coyote = COYOTE if on_floor else _coyote - delta
+	if on_floor:
+		_last_wall = 0.0
 	if _jump_just() and controllable:
 		_buffer = BUFFER
 	else:
 		_buffer -= delta
 	clinging = false
-	if not on_floor and absf(dir) > 0.1 and _lock <= 0.0 and is_on_wall() and _grip_at(signf(dir)):
+	if not on_floor and absf(dir) > 0.1 and _lock <= 0.0 and is_on_wall() and signf(dir) != _last_wall and _grip_at(signf(dir)):
 		clinging = true
 		wall_dir = signf(dir)
 	velocity.y -= GRAVITY * delta
@@ -238,6 +243,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y, -CLING_SLIDE)
 		if _buffer > 0.0:
 			velocity = Vector3(-wall_dir * WALL_JUMP_X, JUMP_VELOCITY, 0)
+			_last_wall = wall_dir
 			facing = -wall_dir
 			_buffer = 0.0
 			_lock = WALL_JUMP_LOCK

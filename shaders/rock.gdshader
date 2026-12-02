@@ -91,4 +91,6 @@ void fragment() {
 	EMISSION = glow * (1.0 - darken);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
+	RIM = 0.15 * (1.0 - darken);
+	RIM_TINT = 0.8;
 }

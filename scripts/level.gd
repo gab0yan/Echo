@@ -41,6 +41,7 @@ var causes: Array[String] = []
 var death_timers: Array[float] = []
 var camera: Camera3D
 var hud: Hud
+var post: PostFX
 var echoes: Array[Echo] = []
 var tick := 0
 var lives_used := 0
@@ -107,6 +108,8 @@ func _ready() -> void:
 		return
 	_build_players()
 	_build_hints()
+	post = PostFX.new()
+	add_child(post)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -206,8 +209,8 @@ func _build_environment() -> void:
 	env.glow_enabled = Game.high_quality()
 	env.glow_intensity = 0.9
 	env.glow_strength = 1.1
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 0.85
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.8
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -492,7 +495,7 @@ func _build_decor() -> void:
 		ship.position = spawn + Vector3(-0.2, -0.35, -1.6)
 		ship.rotation_degrees = Vector3(8, 70, -18)
 		_decor_root.add_child(ship)
-		var smoke := _particles(Color(0.35, 0.3, 0.35, 0.5), 40, 3.0, Vector3(0, 1.4, 0), 0.25, 0.6)
+		var smoke := Props.particles(Color(0.35, 0.3, 0.35, 0.5), 40, 3.0, Vector3(0, 1.4, 0), 0.25, 0.6)
 		smoke.position = spawn + Vector3(0.4, 0.6, -1.6)
 		add_child(smoke)
 		var fire := OmniLight3D.new()
@@ -513,38 +516,6 @@ func _build_decor() -> void:
 		rocket.scale = Vector3.ONE * 2.2
 		rocket.position = Vector3(exit_pos.x + 3.0, exit_pos.y, -4.2)
 		_decor_root.add_child(rocket)
-
-
-func _particles(color: Color, amount: int, life: float, vel: Vector3, size: float, spread: float) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = amount
-	p.lifetime = life
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color.WHITE
-	quad.material = mat
-	p.mesh = quad
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = spread
-	p.direction = vel.normalized() if vel.length() > 0.0 else Vector3.UP
-	p.spread = 25.0
-	p.initial_velocity_min = vel.length() * 0.6
-	p.initial_velocity_max = vel.length()
-	p.gravity = Vector3.ZERO
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
-	var grad := Gradient.new()
-	grad.set_color(0, Color(color, 0.0))
-	grad.add_point(0.2, color)
-	grad.set_color(grad.get_point_count() - 1, Color(color, 0.0))
-	p.color_ramp = grad
-	return p
 
 
 func _build_entities() -> void:
@@ -695,7 +666,7 @@ func _build_entities() -> void:
 		bl.omni_range = 4.5
 		bl.position = ex + Vector3(0, 1.2, 0.8)
 		add_child(bl)
-		var sparks := _particles(Color(0.5, 1.0, 0.85, 0.9), 28, 2.4, Vector3(0, 1.6, 0), 0.09, 0.5)
+		var sparks := Props.particles(Color(0.5, 1.0, 0.85, 0.9), 28, 2.4, Vector3(0, 1.6, 0), 0.09, 0.5)
 		sparks.position = ex + Vector3(0, 0.4, 0)
 		add_child(sparks)
 
@@ -712,7 +683,7 @@ func _build_camera() -> void:
 
 
 func _build_motes() -> void:
-	var m := _particles(Color(1.0, 0.85, 0.75, 0.55), 90 if Game.high_quality() else 30, 7.0, Vector3(0.25, 0.15, 0), 0.05, 0.0)
+	var m := Props.particles(Color(1.0, 0.85, 0.75, 0.55), 90 if Game.high_quality() else 30, 7.0, Vector3(0.25, 0.15, 0), 0.05, 0.0)
 	m.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	m.emission_box_extents = Vector3(cols * 0.5 + 4, 6, 3)
 	m.position = Vector3(cols * 0.5, 6, 0.5)
@@ -761,7 +732,7 @@ func _build_mechanics() -> void:
 		l.omni_range = 2.8
 		l.position = Vector3(a.x, a.y + 0.8, 0.9)
 		add_child(l)
-		var bub := _particles(Color(0.5, 1.0, 0.4, 0.8), 10, 1.4, Vector3(0, 0.8, 0), 0.07, 0.35)
+		var bub := Props.particles(Color(0.5, 1.0, 0.4, 0.8), 10, 1.4, Vector3(0, 0.8, 0), 0.07, 0.35)
 		bub.position = Vector3(a.x, a.y + 0.55, 0.3)
 		add_child(bub)
 	var cols_done := {}
@@ -795,7 +766,7 @@ func _build_mechanics() -> void:
 		vent.material_override = mat
 		vent.position = Vector3(v.x + 0.5, bottom + 0.06, 0.0)
 		add_child(vent)
-		var puffs := _particles(Color(0.75, 0.9, 1.0, 0.45), 18, 1.6, Vector3(0, 4.5, 0), 0.06, 0.0)
+		var puffs := Props.particles(Color(0.75, 0.9, 1.0, 0.45), 18, 1.6, Vector3(0, 4.5, 0), 0.06, 0.0)
 		puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		puffs.emission_box_extents = Vector3(0.45, 0.1, 0.8)
 		puffs.position = Vector3(v.x + 0.5, bottom + 0.2, 0.2)
@@ -814,6 +785,16 @@ func _build_mechanics() -> void:
 		var ring := Props.model("res://assets/models/space/gate_simple.glb", 1.5)
 		ring.position = pt.pos + Vector3(0, 0, -0.35)
 		add_child(ring)
+		var swirl := Props.particles(Color(col, 0.8), 22, 1.1, Vector3(0, 0.6 if pt.entrance else -0.6, 0), 0.06, 0.55)
+		swirl.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		swirl.emission_ring_axis = Vector3(0, 0, 1)
+		swirl.emission_ring_radius = 0.6
+		swirl.emission_ring_inner_radius = 0.45
+		swirl.emission_ring_height = 0.05
+		swirl.orbit_velocity_min = 0.4 if pt.entrance else -0.4
+		swirl.orbit_velocity_max = 0.6 if pt.entrance else -0.6
+		swirl.position = pt.pos + Vector3(0, 0.8, -0.1)
+		add_child(swirl)
 		var l := OmniLight3D.new()
 		l.light_color = col
 		l.light_energy = 1.3
@@ -846,6 +827,12 @@ func _play_fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = n
 		"ring":
 			if a is Vector3 and b is Color:
 				_ring(a, b, 2.4 if c == null else float(c))
+		"glitch":
+			if post:
+				post.glitch(float(a))
+		"hurt":
+			if post:
+				post.hurt(float(a))
 		"squish":
 			var i := int(a)
 			if i >= 0 and i < echoes.size():
@@ -874,6 +861,7 @@ const BURSTS := {
 	"shard": [20, 5.5, 0.15, 0.95, 11.0, 70.0],
 	"splash": [22, 4.2, 0.17, 0.85, 11.0, 55.0],
 	"dust": [9, 1.3, 0.2, 0.55, -0.6, 75.0],
+	"puff": [6, 1.2, 0.16, 0.4, 1.0, 70.0],
 	"big": [60, 6.5, 0.1, 1.3, 2.0, 180.0],
 }
 
@@ -893,7 +881,7 @@ func _burst(pos: Vector3, col: Color, style: String) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX if style == "dust" else BaseMaterial3D.BLEND_MODE_ADD
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX if style in ["dust", "puff"] else BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
 	quad.material = mat
@@ -1007,7 +995,7 @@ func _build_players() -> void:
 		for p in players:
 			p.puppet = true
 			p.input_mode = "none"
-	_spawn_fx = _particles(Color(0.4, 0.95, 1.0, 0.9), 30, 0.7, Vector3(0, 2.5, 0), 0.08, 0.4)
+	_spawn_fx = Props.particles(Color(0.4, 0.95, 1.0, 0.9), 30, 0.7, Vector3(0, 2.5, 0), 0.08, 0.4)
 	_spawn_fx.one_shot = true
 	_spawn_fx.emitting = false
 	_spawn_fx.explosiveness = 0.9
@@ -1085,6 +1073,7 @@ func full_restart() -> void:
 	_ended = true
 	if net_role == "host":
 		Net.send_fx("clear_echoes")
+	_fx("glitch", 0.7)
 	_fx("sfx", "rewind", -4.0)
 	_fx("toast", "Timeline cleared")
 
@@ -1154,6 +1143,7 @@ func _end_timeline() -> void:
 				Net.send_echo(rf, ra, died_f[i], col, why, players[i].model_path)
 	_reset_world()
 	_ended = true
+	_fx("glitch", 1.0)
 	_fx("sfx", "echo", -3.0)
 	_fx("sfx", "rewind", -10.0, 1.3)
 	_fx("flash", Color(1.0, 0.3, 0.4, 0.35) if any_died and not coop else Color(0.4, 0.95, 1.0, 0.35))
@@ -1341,6 +1331,8 @@ func _plate_visual(p: Dictionary, changed: bool) -> void:
 	var on: bool = p.pressed
 	if changed:
 		Sfx.play("plate_on" if on else "plate_off", -6.0)
+		if on:
+			_burst(Vector3(p.x, p.y + 0.15, 0.3), Game.CHANNEL_COLORS[p.ch], "spark")
 		var n := "toggle-on" if on else "toggle-off"
 		for ap in p.anims:
 			if ap and (ap as AnimationPlayer).has_animation(n):
@@ -1466,6 +1458,7 @@ func _kill_player(i: int, cause: String) -> void:
 	causes[i] = cause
 	death_cause = cause
 	players[i].die()
+	_fx("hurt", 1.0)
 	death_timers[i] = DEATH_DELAY
 	_fx("sfx", "death", -2.0)
 	_fx("sfx", "thud", -8.0)
@@ -1514,13 +1507,14 @@ func _on_landed(impact: float, p: Player) -> void:
 func _on_jumped(p: Player) -> void:
 	_fx("sfx", "jump", -8.0, 1.2)
 	if p.is_on_floor():
-		_fx("burst", p.position + Vector3(0, 0.05, 0.3), Color(0.85, 0.7, 0.62, 0.4), "dust")
+		_fx("burst", p.position + Vector3(0, 0.05, 0.3), Color(0.95, 0.75, 0.65, 0.45), "puff")
 
 
 func _on_echo_locked(e: Echo) -> void:
 	if tick < 2 or e.died:
 		return
 	Sfx.play("lock", -6.0, 0.9 + 0.1 * echoes.find(e))
+	_burst(e.feet + Vector3(0, 0.5, 0.25), e.tint, "spark")
 	var ring := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(1.6, 1.6)

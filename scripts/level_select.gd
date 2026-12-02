@@ -1,6 +1,7 @@
 extends MenuBase
 
 const CARD := Vector2(158, 90)
+const CHAPTERS := ["NYX-4 SURFACE", "THE DEEP ECHO"]
 const MECHANICS := [
 	["^", "SPIKES", Color(1.0, 0.4, 0.5)],
 	["%", "ACID", Color(0.5, 1.0, 0.4)],
@@ -47,7 +48,7 @@ func _ready() -> void:
 		var sec := HBoxContainer.new()
 		sec.add_theme_constant_override("separation", 10)
 		left.add_child(sec)
-		var t := UiKit.label("CHAPTER %d" % ch, 15, Color(UiKit.CYAN, 0.85), Game.font_title)
+		var t := UiKit.label("CHAPTER %d   %s" % [ch, CHAPTERS[ch - 1] if ch <= CHAPTERS.size() else ""], 15, Color(UiKit.CYAN, 0.85), Game.font_title)
 		sec.add_child(t)
 		var line := UiKit.divider(UiKit.CYAN, 0.0)
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL

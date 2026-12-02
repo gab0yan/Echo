@@ -17,6 +17,8 @@ var _toast_tween: Tween
 var _flash_tween: Tween
 var _status: Label
 var _shown_echoes := 0
+var _shown_lives := -1
+var _par: Label
 
 
 func setup(l: Level) -> void:
@@ -33,12 +35,16 @@ func setup(l: Level) -> void:
 	_flash.color = Color(1, 1, 1, 0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_flash)
-	root.add_child(UiKit.overlay())
+	# On High the level's PostFX pass already grades the screen; the cheap overlay covers Low.
+	var overlay := UiKit.overlay()
+	overlay.visible = not Game.high_quality()
+	root.add_child(overlay)
 	_build_info_card()
 	_build_pause_button()
 	_build_key_hints()
 	_touch_sync()
 	Game.settings_changed.connect(func() -> void:
+		overlay.visible = not Game.high_quality()
 		if is_instance_valid(_keys) and not level.finished:
 			_keys.visible = _want_keys()
 		_touch_sync())
@@ -98,9 +104,9 @@ func _build_info_card() -> void:
 	box.add_child(row)
 	_life = UiKit.label("LIFE 1", 18, Color(1.0, 0.85, 0.6), Game.font_title)
 	row.add_child(_life)
-	var par := UiKit.label("PAR %d" % int(level.data.par), 14, Color(0.75, 0.85, 1.0, 0.65), Game.font_title)
-	par.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(par)
+	_par = UiKit.label("PAR %d" % int(level.data.par), 14, Color(0.75, 0.85, 1.0, 0.65), Game.font_title)
+	_par.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_par)
 	_pips = HBoxContainer.new()
 	_pips.add_theme_constant_override("separation", 2)
 	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -197,7 +203,14 @@ func _touch_sync() -> void:
 func refresh() -> void:
 	if not _life:
 		return
-	_life.text = "LIFE %d" % (level.lives_used + 1)
+	var lives := level.lives_used + 1
+	_life.text = "LIFE %d" % lives
+	if _shown_lives >= 0 and lives != _shown_lives:
+		_pop(_life)
+	_shown_lives = lives
+	# Par turns red once this run can no longer get three stars.
+	var over := lives > int(level.data.par)
+	_par.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 0.9) if over else Color(0.75, 0.85, 1.0, 0.65))
 	var n := mini(level.echoes.size(), _pips.get_child_count())
 	for i in _pips.get_child_count():
 		var p := _pips.get_child(i) as UiKit.Pip
@@ -208,6 +221,12 @@ func refresh() -> void:
 	if n > _shown_echoes and n > 0:
 		(_pips.get_child(n - 1) as UiKit.Pip).pulse = 1.0
 	_shown_echoes = n
+
+
+func _pop(c: Control, amount := 1.35) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(amount, amount)
+	c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func toast(text: String) -> void:
