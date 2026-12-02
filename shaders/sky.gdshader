@@ -10,6 +10,9 @@ uniform vec3 band_b : source_color = vec3(0.5, 0.26, 0.36);
 uniform vec3 moon_dir = vec3(-0.25, 0.45, -1.0);
 uniform float moon_size = 0.045;
 uniform float dim = 1.0;
+uniform vec3 aurora_a : source_color = vec3(0.15, 0.85, 0.75);
+uniform vec3 aurora_b : source_color = vec3(0.55, 0.2, 0.85);
+uniform float aurora = 0.35;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -68,6 +71,27 @@ void sky() {
 	c += vec3(1.0, 0.95, 0.9) * step(0.9965, s) * tw * smoothstep(-0.05, 0.15, h) * (0.5 + 0.5 * hash(cell + 3.0));
 	vec3 cell2 = floor(d * 90.0);
 	c += vec3(0.8, 0.9, 1.0) * step(0.9985, hash(cell2 + 7.0)) * 1.3 * smoothstep(0.0, 0.2, h);
+	// Slow aurora ribbons above the horizon.
+	float az = atan(d.x, -d.z);
+	float wob = noise(vec3(az * 2.2, TIME * 0.04, 3.0));
+	float curve = 0.3 + 0.07 * sin(az * 2.6 + TIME * 0.05) + 0.05 * wob;
+	float ribbon = smoothstep(0.13, 0.0, abs(h - curve)) * smoothstep(curve - 0.2, curve + 0.02, h);
+	float rays = 0.45 + 0.55 * noise(vec3(az * 26.0, TIME * 0.25, h * 2.0));
+	vec3 aur = mix(aurora_a, aurora_b, smoothstep(curve - 0.05, curve + 0.12, h));
+	c += aur * ribbon * rays * aurora * (0.6 + 0.4 * sin(az * 1.7 - TIME * 0.08));
+	// A shooting star every few seconds.
+	float period = 6.5;
+	float k = floor(TIME / period);
+	float st = fract(TIME / period) * period;
+	vec3 o = normalize(vec3(hash(vec3(k, 1.0, 2.0)) * 1.6 - 0.8, 0.35 + hash(vec3(k, 5.0, 1.0)) * 0.35, -1.0));
+	vec3 v = normalize(cross(o, vec3(0.3, 1.0, 0.1)));
+	vec3 head = normalize(o + v * st * 0.5);
+	vec3 tail = normalize(o + v * max(0.0, st * 0.5 - 0.14));
+	vec3 seg = head - tail;
+	float tt = clamp(dot(d - tail, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0);
+	float dist = length(d - (tail + seg * tt));
+	float alive = step(st, 0.9) * smoothstep(0.9, 0.5, st);
+	c += vec3(1.0, 0.92, 0.85) * smoothstep(0.0022, 0.0, dist) * tt * alive * 2.0;
 	vec4 pl = body(d, planet_dir, planet_size, band_a, band_b, 7.0);
 	c = mix(c, pl.rgb, pl.a) + pl.rgb * (1.0 - pl.a);
 	vec4 mo = body(d, moon_dir, moon_size, vec3(0.75, 0.78, 0.85), vec3(0.5, 0.52, 0.6), 2.0);

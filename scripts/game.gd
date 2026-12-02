@@ -40,6 +40,8 @@ var font_title: FontFile
 var font_body: FontFile
 
 var _fade: ColorRect
+var _wipe: ShaderMaterial
+var _wipe_tween: Tween
 var _fade_layer: CanvasLayer
 
 
@@ -56,29 +58,45 @@ func _ready() -> void:
 	_fade_layer.layer = 100
 	add_child(_fade_layer)
 	_fade = ColorRect.new()
-	_fade.color = Color(0.02, 0.02, 0.05, 0.0)
+	_fade.color = Color.WHITE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wipe = ShaderMaterial.new()
+	_wipe.shader = load("res://shaders/wipe.gdshader")
+	_wipe.set_shader_parameter("progress", 0.0)
+	_fade.material = _wipe
+	_fade.visible = false
 	_fade_layer.add_child(_fade)
+	if OS.is_debug_build() and OS.has_feature("web"):
+		_debug_jump.call_deferred()
 
 
 func _build_theme() -> void:
 	ui_theme = Theme.new()
 	ui_theme.default_font = font_body
 	ui_theme.default_font_size = 22
-	var normal := _box(Color(0.08, 0.07, 0.14, 0.85), Color(0.35, 0.95, 1.0, 0.35))
-	var hover := _box(Color(0.14, 0.12, 0.24, 0.95), Color(0.35, 0.95, 1.0, 0.9))
-	var pressed := _box(Color(0.2, 0.5, 0.6, 0.95), Color(0.6, 1.0, 1.0, 1.0))
-	var disabled := _box(Color(0.06, 0.06, 0.09, 0.6), Color(0.3, 0.3, 0.35, 0.3))
+	var normal := _box(Color(0.06, 0.06, 0.13, 0.82), Color(0.35, 0.95, 1.0, 0.28))
+	normal.border_width_bottom = 3
+	normal.border_color = Color(0.35, 0.95, 1.0, 0.3)
+	var hover := _box(Color(0.1, 0.16, 0.26, 0.95), Color(0.35, 0.95, 1.0, 0.95))
+	hover.border_width_bottom = 3
+	hover.shadow_color = Color(0.35, 0.95, 1.0, 0.28)
+	hover.shadow_size = 14
+	var pressed := _box(Color(0.16, 0.42, 0.52, 0.98), Color(0.7, 1.0, 1.0, 1.0))
+	pressed.border_width_top = 3
+	var disabled := _box(Color(0.05, 0.05, 0.08, 0.55), Color(0.3, 0.3, 0.35, 0.25))
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
-	focus.border_color = Color(1.0, 0.75, 0.35, 0.9)
+	focus.border_color = Color(1.0, 0.8, 0.4, 0.95)
 	focus.set_border_width_all(2)
-	focus.set_corner_radius_all(10)
+	focus.set_corner_radius_all(11)
 	focus.expand_margin_left = 3
 	focus.expand_margin_right = 3
 	focus.expand_margin_top = 3
 	focus.expand_margin_bottom = 3
+	focus.shadow_color = Color(1.0, 0.75, 0.35, 0.22)
+	focus.shadow_size = 10
+	focus.anti_aliasing = true
 	ui_theme.set_stylebox("normal", "Button", normal)
 	ui_theme.set_stylebox("hover", "Button", hover)
 	ui_theme.set_stylebox("pressed", "Button", pressed)
@@ -91,10 +109,15 @@ func _build_theme() -> void:
 	ui_theme.set_color("font_disabled_color", "Button", Color(0.45, 0.45, 0.5))
 	ui_theme.set_font("font", "Button", font_title)
 	ui_theme.set_font_size("font_size", "Button", 22)
-	var panel := _box(Color(0.04, 0.035, 0.08, 0.92), Color(0.35, 0.95, 1.0, 0.4))
-	panel.set_content_margin_all(28)
-	panel.shadow_color = Color(0, 0, 0, 0.5)
-	panel.shadow_size = 16
+	var panel := _box(Color(0.03, 0.03, 0.07, 0.93), Color(0.35, 0.95, 1.0, 0.3))
+	panel.set_border_width_all(1)
+	panel.border_width_top = 3
+	panel.border_color = Color(0.35, 0.95, 1.0, 0.45)
+	panel.set_corner_radius_all(16)
+	panel.set_content_margin_all(30)
+	panel.shadow_color = Color(0, 0, 0, 0.55)
+	panel.shadow_size = 24
+	panel.shadow_offset = Vector2(0, 8)
 	ui_theme.set_stylebox("panel", "PanelContainer", panel)
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(1, 1, 1, 0.1)
@@ -139,6 +162,12 @@ func _build_theme() -> void:
 	ui_theme.set_color("font_color", "LineEdit", Color(1, 1, 1))
 	ui_theme.set_color("font_placeholder_color", "LineEdit", Color(0.6, 0.65, 0.8, 0.7))
 	ui_theme.set_color("caret_color", "LineEdit", Color(0.4, 1.0, 1.0))
+	var tip := _box(Color(0.04, 0.04, 0.09, 0.96), Color(0.35, 0.95, 1.0, 0.5))
+	tip.set_content_margin_all(8)
+	ui_theme.set_stylebox("panel", "TooltipPanel", tip)
+	ui_theme.set_font("font", "TooltipLabel", font_title)
+	ui_theme.set_font_size("font_size", "TooltipLabel", 16)
+	ui_theme.set_color("font_color", "TooltipLabel", Color(0.9, 0.97, 1.0))
 	ui_theme.set_color("font_color", "Label", Color(0.9, 0.93, 1.0))
 	ui_theme.set_color("font_outline_color", "Label", Color(0.02, 0.02, 0.05, 1))
 	ui_theme.set_constant("outline_size", "Label", 4)
@@ -159,8 +188,9 @@ func _box(bg: Color, border: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.set_border_width_all(2)
+	s.set_border_width_all(1)
 	s.set_corner_radius_all(10)
+	s.anti_aliasing = true
 	s.content_margin_left = 24
 	s.content_margin_right = 24
 	s.content_margin_top = 10
@@ -170,11 +200,41 @@ func _box(bg: Color, border: Color) -> StyleBoxFlat:
 
 func change_scene(path: String) -> void:
 	get_tree().paused = false
+	if _wipe_tween:
+		_wipe_tween.kill()
+	_fade.visible = true
+	_wipe.set_shader_parameter("progress", 0.0)
 	var t := create_tween()
-	t.tween_property(_fade, "color:a", 1.0, 0.28)
+	_wipe_tween = t
+	t.tween_method(_set_wipe, 0.0, 1.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	t.tween_callback(func() -> void: get_tree().change_scene_to_file(path))
-	t.tween_interval(0.05)
-	t.tween_property(_fade, "color:a", 0.0, 0.4)
+	t.tween_interval(0.08)
+	t.tween_method(_set_wipe, 1.0, 2.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_callback(func() -> void: _fade.visible = false)
+
+
+# Debug web builds only (never release): ?level=N or ?coop=N opens that level directly,
+# so screens can be checked in a browser without playing through.
+func _debug_jump() -> void:
+	var q := str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?")
+	for part in q.split("&", false):
+		var kv := part.split("=")
+		if kv.size() == 2 and kv[1].is_valid_int():
+			var n := clampi(int(kv[1]) - 1, 0, 99)
+			if kv[0] == "level":
+				unlocked = Levels.count()
+				play_level(mini(n, Levels.count() - 1))
+			elif kv[0] == "coop":
+				play_coop(mini(n, Levels.coop_count() - 1))
+			elif kv[0] == "win":
+				await get_tree().create_timer(5.0).timeout
+				var lvl := get_tree().current_scene as Level
+				if lvl and lvl.hud:
+					lvl._win()
+
+
+func _set_wipe(v: float) -> void:
+	_wipe.set_shader_parameter("progress", v)
 
 
 func play_level(i: int) -> void:

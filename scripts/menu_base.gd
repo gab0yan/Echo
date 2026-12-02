@@ -43,6 +43,7 @@ func build_backdrop(index: int, centered := false) -> void:
 	shade.texture = t
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ui.add_child(shade)
+	ui.add_child(UiKit.overlay())
 
 
 func _demo_echoes(index: int) -> Array[Echo]:
