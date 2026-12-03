@@ -1,8 +1,10 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled;
 
 uniform vec3 color : source_color = vec3(0.4, 1.0, 0.25);
 uniform vec3 deep : source_color = vec3(0.03, 0.25, 0.08);
+// 1 = glows on its own; 0 = only visible where a light reaches it (dark levels)
+uniform float glow = 1.0;
 
 varying vec3 wpos;
 
@@ -23,5 +25,7 @@ void fragment() {
 	float wave = 0.5 + 0.5 * sin(wpos.x * 5.0 + TIME * 2.0) * sin(wpos.z * 4.0 - TIME * 1.3);
 	float topf = smoothstep(0.5, 0.9, NORMAL.y);
 	vec3 c = mix(deep, color, 0.35 + 0.4 * wave * topf + bub);
-	ALBEDO = c * (0.8 + 0.6 * topf);
+	c *= 0.8 + 0.6 * topf;
+	ALBEDO = c * (1.0 - glow * 0.7);
+	EMISSION = c * glow * 0.8;
 }

@@ -26,7 +26,17 @@ func _ready() -> void:
 	_music.volume_db = -9.0
 	_music.bus = "Music"
 	add_child(_music)
-	_music.play()
+	# browsers keep audio locked until the first click/key/tap, so the web build starts music then
+	set_process_input(OS.has_feature("web"))
+	if not OS.has_feature("web"):
+		_music.play()
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_pressed() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
+		set_process_input(false)
+		if not _music.playing:
+			_music.play()
 
 
 func play(n: String, volume_db := 0.0, pitch := 1.0, jitter := 0.06) -> void:

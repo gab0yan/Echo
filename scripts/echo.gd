@@ -86,6 +86,8 @@ func _ready() -> void:
 	_light.light_color = tint
 	_light.light_energy = 0.5
 	_light.omni_range = 4.5 if dark else 2.2
+	if dark:
+		_light.light_cull_mask &= ~Level.TRAP_LAYER
 	_light.position = Vector3(0, 0.6, 0.4)
 	add_child(_light)
 	restart()

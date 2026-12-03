@@ -293,6 +293,8 @@ func apply_settings() -> void:
 		DisplayServer.window_set_mode(want)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings.vsync else DisplayServer.VSYNC_DISABLED)
 	get_viewport().msaa_3d = Viewport.MSAA_2X if int(settings.quality) >= 1 else Viewport.MSAA_DISABLED
+	# Low (default on phones) draws the 3D world at 75% resolution; the UI stays sharp
+	get_viewport().scaling_3d_scale = 1.0 if int(settings.quality) >= 1 else 0.75
 
 
 func high_quality() -> bool:

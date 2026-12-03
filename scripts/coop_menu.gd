@@ -29,19 +29,17 @@ func _ready() -> void:
 	_center_top(_status, 98, 128)
 	ui.add_child(_status)
 	_stage = Control.new()
-	_stage.position = Vector2(40, 140)
-	_stage.size = Vector2(1200, 480)
+	_pin(_stage, 0.5, 0.0, -600, 140, 1200, 480)
 	ui.add_child(_stage)
 	var back := _round_button("exitLeft", "Back", _on_back)
-	back.position = Vector2(40, 636)
+	_pin(back, 0.0, 1.0, 40, -84, 64, 64)
 	ui.add_child(back)
 	var srv := _round_button("wrench", "Room server", _open_server_popup)
-	srv.position = Vector2(1176, 636)
+	_pin(srv, 1.0, 1.0, -104, -84, 64, 64)
 	ui.add_child(srv)
 	_server_chip = label("", 15, Color(0.75, 0.85, 1.0, 0.7), Game.font_title)
 	_server_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_server_chip.position = Vector2(760, 655)
-	_server_chip.size = Vector2(400, 30)
+	_pin(_server_chip, 1.0, 1.0, -520, -65, 400, 30)
 	ui.add_child(_server_chip)
 	Net.state_changed.connect(_rebuild)
 	Net.status_changed.connect(_on_status)
@@ -57,6 +55,18 @@ func _ready() -> void:
 	elif Net.is_host and Net.peer_connected:
 		Net._srv_in_game.rpc_id(1, false)
 	_rebuild()
+
+
+# keeps a node at a fixed offset from a screen anchor, so wide phone screens stay centred
+func _pin(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: float) -> void:
+	c.anchor_left = ax
+	c.anchor_right = ax
+	c.anchor_top = ay
+	c.anchor_bottom = ay
+	c.offset_left = x
+	c.offset_top = y
+	c.offset_right = x + w
+	c.offset_bottom = y + h
 
 
 func _center_top(l: Label, top: float, bottom: float) -> void:

@@ -57,6 +57,8 @@ var wind := {}
 var acid: Array[Vector2] = []
 var portals: Array[Dictionary] = []
 var dark := false
+# render layer for traps: in dark levels only the players' own lamps light it
+const TRAP_LAYER := 2
 var death_cause := ""
 var history: Array[Dictionary] = []
 
@@ -103,15 +105,28 @@ func _ready() -> void:
 	if menu_mode:
 		return
 	_build_players()
+	if dark:
+		for l in find_children("*", "Light3D", true, false):
+			if not players.any(func(p: Player) -> bool: return p.lamp == l):
+				(l as Light3D).light_cull_mask &= ~TRAP_LAYER
 	_build_hints()
 	post = PostFX.new()
 	add_child(post)
+	if dark:
+		post.set_vignette(0.9)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
 	_reset_world()
 	_snap_camera()
 	hud.show_intro()
+
+
+func _trap_layer(n: Node) -> void:
+	if n is VisualInstance3D:
+		(n as VisualInstance3D).layers = TRAP_LAYER
+	for c in n.get_children():
+		_trap_layer(c)
 
 
 func cell_floor(c: int, r: int) -> Vector3:
@@ -218,20 +233,23 @@ func _build_environment() -> void:
 	env.adjustment_saturation = 1.12
 	env.adjustment_contrast = 1.05
 	if dark:
-		env.ambient_light_color = Color(0.25, 0.2, 0.4)
-		env.ambient_light_energy = 0.12
-		env.fog_light_color = Color(0.02, 0.01, 0.04)
-		env.fog_depth_begin = 13.0
-		env.fog_depth_end = 40.0
+		env.ambient_light_color = Color(0.2, 0.15, 0.35)
+		env.ambient_light_energy = 0.025
+		env.fog_light_color = Color(0.0, 0.0, 0.01)
+		env.fog_depth_begin = 7.0
+		env.fog_depth_end = 24.0
 		env.glow_intensity = 1.2
-		(sky.sky_material as ShaderMaterial).set_shader_parameter("dim", 0.3)
+		env.adjustment_brightness = 0.85
+		(sky.sky_material as ShaderMaterial).set_shader_parameter("dim", 0.07)
+		(sky.sky_material as ShaderMaterial).set_shader_parameter("aurora", 0.0)
+		_rock_mat.set_shader_parameter("veins", 0.0)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -38, 0)
 	sun.light_color = Color(1.0, 0.86, 0.74)
-	sun.light_energy = 0.06 if dark else 1.25
+	sun.light_energy = 0.01 if dark else 1.25
 	sun.shadow_enabled = not dark and Game.high_quality()
 	sun.shadow_bias = 0.04
 	sun.directional_shadow_max_distance = 45.0
@@ -240,7 +258,7 @@ func _build_environment() -> void:
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-15, 150, 0)
 	rim.light_color = Color(0.45, 0.6, 1.0)
-	rim.light_energy = 0.1 if dark else 0.35
+	rim.light_energy = 0.02 if dark else 0.35
 	add_child(rim)
 
 
@@ -320,7 +338,7 @@ func _back_height(c: int) -> int:
 
 
 func _build_background() -> void:
-	var back_mat := Props.shader_mat("res://shaders/rock.gdshader", {"darken": 0.45})
+	var back_mat := Props.shader_mat("res://shaders/rock.gdshader", {"darken": 0.9 if dark else 0.45})
 	var xfs: Array[Transform3D] = []
 	for c in range(-16, cols + 16):
 		var h := _back_height(c) + (1 if _rng.randf() < 0.3 else 0)
@@ -328,7 +346,7 @@ func _build_background() -> void:
 			var depth := 3.0 + _rng.randf_range(0.0, 1.0)
 			xfs.append(Transform3D(Basis.from_scale(Vector3(1, 1, depth)), Vector3(c + 0.5, y + 0.5, -8.0 - depth * 0.5)))
 	_add_blocks(xfs, back_mat, false)
-	var far_mat := Props.shader_mat("res://shaders/rock.gdshader", {"darken": 0.7})
+	var far_mat := Props.shader_mat("res://shaders/rock.gdshader", {"darken": 0.97 if dark else 0.7})
 	var far: Array[Transform3D] = []
 	for c in range(-30, cols + 30, 2):
 		var h := 3 + int(3.0 + 2.5 * sin(c * 0.07 + level_index * 1.7) + 1.5 * sin(c * 0.19))
@@ -423,15 +441,17 @@ func _build_entities() -> void:
 		s.position = Vector3(f.x, f.y, 0.0)
 		s.scale = Vector3(1.0, 1.5, 2.6)
 		add_child(s)
+		if dark:
+			_trap_layer(s)
 		var ap := Props.find_anim(s)
 		if ap and ap.has_animation("show"):
 			ap.play("show")
 			ap.seek(ap.get_animation("show").length, true)
 			ap.pause()
-		if spikes.find(f) % 2 == 0:
+		if spikes.find(f) % 2 == 0 and not dark:
 			var glow := OmniLight3D.new()
 			glow.light_color = Color(1.0, 0.25, 0.3)
-			glow.light_energy = 1.2 if dark else 0.6
+			glow.light_energy = 0.2 if dark else 0.6
 			glow.omni_range = 2.4
 			glow.position = Vector3(f.x + 0.5, f.y + 0.5, 0.8)
 			add_child(glow)
@@ -615,7 +635,7 @@ func _build_mechanics() -> void:
 			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			strip.position = Vector3(v.x + (1.04 if side > 0 else -0.04), ROWS - 1 - v.y + 0.5, 0.1)
 			add_child(strip)
-	var acid_mat := Props.shader_mat("res://shaders/acid.gdshader")
+	var acid_mat := Props.shader_mat("res://shaders/acid.gdshader", {"glow": 0.0 if dark else 1.0})
 	for i in acid.size():
 		var a: Vector2 = acid[i]
 		var pool := MeshInstance3D.new()
@@ -625,6 +645,9 @@ func _build_mechanics() -> void:
 		pool.material_override = acid_mat
 		pool.position = Vector3(a.x, a.y + 0.3, 0.0)
 		add_child(pool)
+		if dark:
+			pool.layers = TRAP_LAYER
+			continue
 		var l := OmniLight3D.new()
 		l.light_color = Color(0.4, 1.0, 0.3)
 		l.light_energy = 1.4 if dark else 0.9
@@ -822,8 +845,8 @@ func _build_players() -> void:
 		if i == 1:
 			p.lamp.light_color = Color(1.0, 0.75, 0.5)
 		if dark:
-			p.lamp.light_energy = 2.4
-			p.lamp.omni_range = 6.5
+			p.lamp.light_energy = 1.8
+			p.lamp.omni_range = 3.6
 		p.landed.connect(_on_landed.bind(p))
 		p.jumped.connect(_on_jumped.bind(p))
 		players.append(p)
@@ -850,6 +873,7 @@ func _build_players() -> void:
 func _touch_text(t: String) -> String:
 	var out := t.replace("A / D  to move\nSPACE  to jump", "Arrow buttons to move\nbig button to jump")
 	out = out.replace("press  Q", "tap the echo button").replace("press Q", "tap the echo button")
+	out = out.replace("Hold SPACE longer", "Hold jump longer")
 	return out.replace("press SPACE to wall-jump", "tap jump to wall-jump")
 
 
@@ -864,6 +888,8 @@ func _build_hints() -> void:
 		l.modulate = Color(0.85, 0.88, 1.0, 0.0)
 		l.outline_modulate = Color(0.05, 0.03, 0.1, 0.0)
 		l.line_spacing = -6
+		l.no_depth_test = true
+		l.render_priority = 2
 		l.position = Vector3(h[0] + 0.5, ROWS - 1 - h[1] + 0.5, -0.4)
 		add_child(l)
 		_hints.append(l)

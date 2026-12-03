@@ -33,11 +33,13 @@ func _ready() -> void:
 	_slider(box, "Sound effects", "sfx")
 	box.add_child(_section("DISPLAY"))
 	_toggle(box, "Fullscreen", "fullscreen")
-	_toggle(box, "VSync", "vsync")
+	if not Game.is_touch_device():
+		_toggle(box, "VSync", "vsync")
 	_option(box, "Graphics", "quality", Game.QUALITY_NAMES)
 	box.add_child(_section("GAMEPLAY"))
 	_toggle(box, "Screen shake", "shake")
-	_toggle(box, "Key hints on screen", "key_hints")
+	if not Game.is_touch_device():
+		_toggle(box, "Key hints on screen", "key_hints")
 	_toggle(box, "Touch buttons", "touch_buttons")
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 6)

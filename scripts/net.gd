@@ -38,6 +38,7 @@ var _peer_room := {}
 var _rng := RandomNumberGenerator.new()
 var _jump_n := 0
 var _hello_t := -1.0
+var _retries := 0
 var _ping_t := 0.0
 var _echo_n := 0
 var _reset_n := 0
@@ -65,6 +66,8 @@ func _new_peer() -> WebSocketMultiplayerPeer:
 	peer.inbound_buffer_size = NET_BUFFER
 	peer.outbound_buffer_size = NET_BUFFER
 	peer.max_queued_packets = 8192
+	# a cold DNS + TLS + tunnel handshake can take longer than Godot's 3 s default
+	peer.handshake_timeout = 12.0
 	return peer
 
 
@@ -143,13 +146,20 @@ func connect_server() -> void:
 	if state != State.OFFLINE:
 		return
 	leave()
+	_retries = 2
+	_dial()
+
+
+func _dial() -> void:
 	var peer := _new_peer()
 	var err := peer.create_client(_server_url())
 	if err != OK:
+		leave()
 		_set_status("Could not start a connection to %s." % server_label(), true)
 		return
 	multiplayer.multiplayer_peer = peer
-	_set_state(State.CONNECTING)
+	if state != State.CONNECTING:
+		_set_state(State.CONNECTING)
 	_set_status("Connecting to the room server...")
 
 
@@ -243,10 +253,24 @@ func request_leave() -> void:
 
 
 func _on_failed() -> void:
+	if _retries > 0 and state == State.CONNECTING:
+		# first tries often time out while the route warms up; retry quietly before giving up
+		_retries -= 1
+		get_tree().create_timer(1.0).timeout.connect(_redial)
+		return
 	var addr := server_label()
 	leave()
 	_set_status("Could not reach %s." % addr, true)
 	session_ended.emit(status)
+
+
+func _redial() -> void:
+	if state != State.CONNECTING:
+		return
+	var old := multiplayer.multiplayer_peer
+	_dial()
+	if old and old != multiplayer.multiplayer_peer:
+		old.close()
 
 
 func _on_server_gone() -> void:

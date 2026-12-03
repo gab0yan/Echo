@@ -25,6 +25,10 @@ func _sync() -> void:
 	visible = Game.high_quality()
 
 
+func set_vignette(v: float) -> void:
+	_mat.set_shader_parameter("vignette", v)
+
+
 func glitch(amount := 1.0) -> void:
 	_glitch = maxf(_glitch, amount)
 
